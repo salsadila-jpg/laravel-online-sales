@@ -1,43 +1,32 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\View\View;
 
 class CustomerOrderController extends Controller
 {
-    /**
-     * Menampilkan riwayat pesanan pelanggan.
-     */
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request): View
     {
-        $orders = Order::query()
-            ->where('user_id', $request->user()->id)
-            ->with('items')
+        $orders = $request->user()
+            ->orders()
             ->latest('ordered_at')
             ->paginate(10);
 
-        return OrderResource::collection($orders);
+        return view('orders.index', compact('orders'));
     }
 
-    /**
-     * Menampilkan detail pesanan milik pelanggan.
-     */
-    public function show(
-        Request $request,
-        Order $order
-    ): OrderResource {
+    public function show(Request $request, Order $order): View
+    {
         abort_unless(
             $order->user_id === $request->user()->id,
-            404
+            403
         );
 
-        return new OrderResource(
-            $order->load('items')
-        );
+        $order->load('items');
+
+        return view('orders.show', compact('order'));
     }
 }
